@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from typing import ClassVar
 
 # Closed set of reasons a LoopBound can trip. Mirrors a discriminated
 # union: callers can branch on this rather than parsing a freeform string.
@@ -84,9 +85,11 @@ class LoopBound:
     on_exceeded: Callable[[str, int, int], None] | None = None
     strict: bool = True
 
-    # Public sentinel for relaxed-mode tick(). Defined here as a
-    # class-level int so callers can write `if bound.tick() == LoopBound.STOP:`.
-    STOP: int = -1
+    # Public sentinel for relaxed-mode tick(). Declared ClassVar so the
+    # dataclass treats it as a class-level constant rather than a field:
+    # it must NOT become a constructor parameter or per-instance state.
+    # Callers write `if bound.tick() == LoopBound.STOP:`.
+    STOP: ClassVar[int] = -1
 
     # Runtime counters (not constructor args).
     count: int = field(default=0, init=False)

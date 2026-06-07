@@ -1,3 +1,5 @@
+import dataclasses
+
 import pytest
 
 from agent_loop_bound import LoopBound, LoopExceededError
@@ -339,6 +341,24 @@ def test_consecutive_trips_before_iterations_when_appropriate():
     with pytest.raises(LoopExceededError) as exc:
         b.tick(current_tool="search")
     assert exc.value.reason == "max_consecutive_same_tool"
+
+
+# ---------- STOP sentinel ----------
+
+
+def test_stop_is_class_constant_not_a_field():
+    # STOP must be a class-level constant (ClassVar), never a dataclass
+    # field / constructor parameter. Otherwise a caller could shadow the
+    # sentinel per-instance and break `tick() == LoopBound.STOP` checks.
+    field_names = {f.name for f in dataclasses.fields(LoopBound)}
+    assert "STOP" not in field_names
+    assert LoopBound.STOP == -1
+    assert LoopBound().STOP == -1
+
+
+def test_stop_cannot_be_overridden_via_constructor():
+    with pytest.raises(TypeError):
+        LoopBound(max_iterations=5, STOP=999)  # type: ignore[call-arg]
 
 
 # ---------- error class ----------
